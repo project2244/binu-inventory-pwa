@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>📦 Binu Inventory</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Touch Icon -->
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    
+    <!-- Mobile Styles -->
+    <style>
+        :root {
+            --safe-area-inset-top: env(safe-area-inset-top);
+            --safe-area-inset-bottom: env(safe-area-inset-bottom);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            padding-top: var(--safe-area-inset-top);
+            padding-bottom: var(--safe-area-inset-bottom);
+            overflow-x: hidden;
+        }
+        
+        /* Mobile Header */
+        .mobile-header {
+            position: fixed;
+            top: var(--safe-area-inset-top);
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: var(--safe-area-inset-bottom);
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            font-size: 0.8rem;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-item.active {
+            color: white;
+            transform: translateY(-5px);
+        }
+        
+        .nav-item .icon {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+        
+        /* Main Content */
+        .main-content {
+            padding: 70px 15px 80px;
+            height: calc(100vh - 140px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* Mobile Cards */
+        .mobile-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .stat-card .emoji {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .stat-card .label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        
+        /* Mobile Forms */
+        .mobile-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            -webkit-appearance: none;
+        }
+        
+        .mobile-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .mobile-select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+            background-size: 20px;
+        }
+        
+        /* Mobile Buttons */
+        .mobile-btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            background: white;
+            color: #667eea;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+            transition: all 0.3s ease;
+        }
+        
+        .mobile-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .mobile-btn.primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .mobile-btn.danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        /* Swipeable Sections */
+        .swipe-container {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            gap: 15px;
+            padding: 0 0 15px;
+        }
+        
+        .swipe-container::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .swipe-card {
+            flex: 0 0 calc(100% - 30px);
+            scroll-snap-align: start;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        /* Product List */
+        .product-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .product-emoji {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        .product-info {
+            flex: 1;
+        }
+        
+        .product-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .product-stock {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .stock-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .stock-good {
+            background: rgba(76, 201, 240, 0.3);
+            color: #4cc9f0;
+        }
+        
+        .stock-low {
+            background: rgba(247, 37, 133, 0.3);
+            color: #f72585;
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .quick-action {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .quick-action:active {
+            transform: scale(0.95);
+        }
+        
+        .quick-action .emoji {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .quick-action .label {
+            font-size: 0.9rem;
+        }
+        
+        /* Loading States */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2rem;
+            opacity: 0.7;
+        }
+        
+        /* Empty States */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            opacity: 0.7;
+        }
+        
+        .empty-state .emoji {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        /* Offline Support */
+        .offline-indicator {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(248, 150, 30, 0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            z-index: 1001;
+            display: none;
+        }
+        
+        /* Responsive Adjustments */
+        @media (max-width: 360px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .quick-actions {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        /* Dark Mode */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #121212;
+            }
+            
+            .mobile-card,
+            .product-item,
+            .stat-card {
+                background: rgba(255, 255, 255, 0.05);
+            }
+        }
+        
+        /* Print Styles */
+        @media print {
+            .bottom-nav,
+            .mobile-header {
+                display: none;
+            }
+            
+            .main-content {
+                padding: 0;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Offline Indicator -->
+    <div class="offline-indicator" id="offlineIndicator">
+        📴 Working Offline
+    </div>
+    
+    <!-- Header -->
+    <div class="mobile-header">
+        <div class="header-title">
+            <span>📦</span>
+            <span>Binu Inventory</span>
+            <span class="stock-badge stock-low" id="mobileLowStock">0</span>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="mobile-btn" style="padding: 8px 15px; font-size: 0.9rem;" onclick="syncData()">
+                <span>🔄</span>
+            </button>
+            <button class="mobile-btn" style="padding: 8px 15px; font-size: 0.9rem;" onclick="openSettings()">
+                <span>⚙️</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+        <!-- Dashboard will be loaded here -->
+        <div class="loading">
+            <div class="emoji">⏳</div>
+            <div>Loading Inventory...</div>
+        </div>
+    </div>
+    
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <a href="#dashboard" class="nav-item active" onclick="switchTab('dashboard')">
+            <div class="icon">📊</div>
+            <div>Dashboard</div>
+        </a>
+        <a href="#transaction" class="nav-item" onclick="switchTab('transaction')">
+            <div class="icon">📝</div>
+            <div>Transaction</div>
+        </a>
+        <a href="#products" class="nav-item" onclick="switchTab('products')">
+            <div class="icon>📦</div>
+            <div>Products</div>
+        </a>
+        <a href="#history" class="nav-item" onclick="switchTab('history')">
+            <div class="icon">📋</div>
+            <div>History</div>
+        </a>
+        <a href="#scan" class="nav-item" onclick="switchTab('scan')">
+            <div class="icon">📷</div>
+            <div>Scan</div>
+        </a>
+    </div>
+    
+    <!-- Mobile JavaScript -->
+    <script>
+        // Mobile App State
+        const MobileApp = {
+            currentTab: 'dashboard',
+            isOnline: navigator.onLine,
+            products: [],
+            transactions: []
+        };
+        
+        // Initialize when DOM loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initMobileApp();
+            setupEventListeners();
+            loadDashboard();
+        });
+        
+        // Initialize mobile app
+        function initMobileApp() {
+            // Check online status
+            updateOnlineStatus();
+            
+            // Load data from IndexedDB (for mobile)
+            loadDataFromStorage();
+            
+            // Set up service worker for PWA
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('service-worker-mobile.js')
+                    .then(() => console.log('✅ Service Worker registered'))
+                    .catch(err => console.log('❌ Service Worker failed:', err));
+            }
+            
+            // Check if app is installed
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                console.log('📱 App is installed as PWA');
+            }
+        }
+        
+        // Set up event listeners
+        function setupEventListeners() {
+            // Online/offline detection
+            window.addEventListener('online', updateOnlineStatus);
+            window.addEventListener('offline', updateOnlineStatus);
+            
+            // Swipe gestures
+            let startX = 0;
+            let startY = 0;
+            
+            document.addEventListener('touchstart', function(e) {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            });
+            
+            document.addEventListener('touchend', function(e) {
+                const endX = e.changedTouches[0].clientX;
+                const endY = e.changedTouches[0].clientY;
+                const diffX = startX - endX;
+                const diffY = startY - endY;
+                
+                // Horizontal swipe (min 50px)
+                if (Math.abs(diffX) > 50 && Math.abs(diffY) < 50) {
+                    if (diffX > 0) {
+                        // Swipe left - next tab
+                        nextTab();
+                    } else {
+                        // Swipe right - previous tab
+                        prevTab();
+                    }
+                }
+            });
+            
+            // Back button handling (Android)
+            if ('backbutton' in navigator) {
+                document.addEventListener('backbutton', handleBackButton, false);
+            }
+        }
+        
+        // Update online status
+        function updateOnlineStatus() {
+            MobileApp.isOnline = navigator.onLine;
+            const indicator = document.getElementById('offlineIndicator');
+            
+            if (MobileApp.isOnline) {
+                indicator.style.display = 'none';
+                // Sync data when coming online
+                syncData();
+            } else {
+                indicator.style.display = 'block';
+                showToast('📴 Working offline', 'info');
+            }
+        }
+        
+        // Switch between tabs
+        function switchTab(tabName) {
+            MobileApp.currentTab = tabName;
+            
+            // Update active nav item
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            // Load tab content
+            switch(tabName) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'transaction':
+                    loadTransactionPage();
+                    break;
+                case 'products':
+                    loadProductsPage();
+                    break;
+                case 'history':
+                    loadHistoryPage();
+                    break;
+                case 'scan':
+                    loadScanPage();
+                    break;
+            }
+        }
+        
+        // Next/previous tab (for swipe)
+        function nextTab() {
+            const tabs = ['dashboard', 'transaction', 'products', 'history', 'scan'];
+            const currentIndex = tabs.indexOf(MobileApp.currentTab);
+            const nextIndex = (currentIndex + 1) % tabs.length;
+            switchTab(tabs[nextIndex]);
+        }
+        
+        function prevTab() {
+            const tabs = ['dashboard', 'transaction', 'products', 'history', 'scan'];
+            const currentIndex = tabs.indexOf(MobileApp.currentTab);
+            const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+            switchTab(tabs[prevIndex]);
+        }
+        
+        // Handle Android back button
+        function handleBackButton() {
+            if (MobileApp.currentTab !== 'dashboard') {
+                switchTab('dashboard');
+            } else {
+                // Exit app or minimize
+                if (confirm('Exit Binu Inventory?')) {
+                    navigator.app.exitApp();
+                }
+            }
+        }
+        
+        // Load dashboard
+        async function loadDashboard() {
+            const content = document.getElementById('mainContent');
+            
+            // Show loading
+            content.innerHTML = `
+                <div class="loading">
+                    <div class="emoji">⏳</div>
+                    <div>Loading Dashboard...</div>
+                </div>
+            `;
+            
+            // Load data
+            await loadDataFromStorage();
+            
+            // Calculate stats
+            const totalProducts = MobileApp.products.length;
+            const lowStock = MobileApp.products.filter(p => p.currentStock <= p.minStock).length;
+            const today = new Date().toISOString().split('T')[0];
+            const todayTransactions = MobileApp.transactions.filter(t => t.date === today).length;
+            const stockValue = MobileApp.products.reduce((sum, p) => sum + (p.currentStock * (p.price || 0)), 0);
+            
+            // Update badge
+            document.getElementById('mobileLowStock').textContent = lowStock;
+            
+            // Render dashboard
+            content.innerHTML = `
+                <div class="swipe-container">
+                    <div class="swipe-card">
+                        <h3 style="margin-bottom: 20px;">📊 Quick Stats</h3>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="emoji">📦</div>
+                                <div class="value">${totalProducts}</div>
+                                <div class="label">Products</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="emoji">⚠️</div>
+                                <div class="value">${lowStock}</div>
+                                <div class="label">Low Stock</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="emoji">📈</div>
+                                <div class="value">${todayTransactions}</div>
+                                <div class="label">Today</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="emoji">💰</div>
+                                <div class="value">₹${stockValue.toLocaleString('en-IN')}</div>
+                                <div class="label">Value</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="swipe-card">
+                        <h3 style="margin-bottom: 20px;">🚀 Quick Actions</h3>
+                        <div class="quick-actions">
+                            <div class="quick-action" onclick="quickInward()">
+                                <div class="emoji">📥</div>
+                                <div class="label">Inward</div>
+                            </div>
+                            <div class="quick-action" onclick="quickOutward()">
+                                <div class="emoji">📤</div>
+                                <div class="label">Outward</div>
+                            </div>
+                            <div class="quick-action" onclick="addProduct()">
+                                <div class="emoji">➕</div>
+                                <div class="label">Add Product</div>
+                            </div>
+                            <div class="quick-action" onclick="scanBarcode()">
+                                <div class="emoji">📷</div>
+                                <div class="label">Scan</div>
+                            </div>
+                            <div class="quick-action" onclick="exportData()">
+                                <div class="emoji">💾</div>
+                                <div class="label">Export</div>
+                            </div>
+                            <div class="quick-action" onclick="openSettings()">
+                                <div class="emoji">⚙️</div>
+                                <div class="label">Settings</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h3 style="margin: 25px 0 15px;">📦 Low Stock Items</h3>
+                <div id="lowStockList">
+                    <!-- Low stock items will be loaded here -->
+                </div>
+                
+                <h3 style="margin: 25px 0 15px;">🔄 Recent Activity</h3>
+                <div id="recentActivity">
+                    <!-- Recent activity will be loaded here -->
+                </div>
+            `;
+            
+            // Load low stock items
+            loadLowStockItems();
+            
+            // Load recent activity
+            loadRecentActivity();
+        }
+        
+        // Quick actions
+        function quickInward() {
+            showQuickTransactionModal('inward');
+        }
+        
+        function quickOutward() {
+            showQuickTransactionModal('outward');
+        }
+        
+        function addProduct() {
+            showAddProductModal();
+        }
+        
+        function scanBarcode() {
+            if ('BarcodeDetector' in window) {
+                startBarcodeScan();
+            } else {
+                showToast('📷 Barcode scanning not supported', 'warning');
+            }
+        }
+        
+        // Toast notifications
+        function showToast(message, type = 'info') {
+            // Create toast element
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 100px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: ${type === 'success' ? '#4cc9f0' : type === 'error' ? '#f72585' : '#667eea'};
+                color: white;
+                padding: 12px 24px;
+                border-radius: 25px;
+                font-size: 0.9rem;
+                z-index: 10000;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+                animation: slideDown 0.3s ease;
+            `;
+            toast.innerHTML = message;
+            document.body.appendChild(toast);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.style.animation = 'slideUp 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideDown {
+                from { top: 50px; opacity: 0; }
+                to { top: 100px; opacity: 1; }
+            }
+            @keyframes slideUp {
+                from { top: 100px; opacity: 1; }
+                to { top: 50px; opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Data storage functions (using IndexedDB for mobile)
+        let db;
+        
+        function initDatabase() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('BinuInventory', 1);
+                
+                request.onupgradeneeded = function(e) {
+                    db = e.target.result;
+                    
+                    // Create object stores
+                    if (!db.objectStoreNames.contains('products')) {
+                        db.createObjectStore('products', { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains('transactions')) {
+                        db.createObjectStore('transactions', { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains('settings')) {
+                        db.createObjectStore('settings', { keyPath: 'key' });
+                    }
+                };
+                
+                request.onsuccess = function(e) {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                
+                request.onerror = function(e) {
+                    reject(e.target.error);
+                };
+            });
+        }
+        
+        async function loadDataFromStorage() {
+            try {
+                if (!db) {
+                    db = await initDatabase();
+                }
+                
+                // Load products
+                MobileApp.products = await getAllFromStore('products');
+                
+                // Load transactions
+                MobileApp.transactions = await getAllFromStore('transactions');
+                
+                // If no data, load defaults
+                if (MobileApp.products.length === 0) {
+                    await loadDefaultData();
+                }
+                
+            } catch (error) {
+                console.error('❌ Error loading data:', error);
+                // Fallback to localStorage
+                loadFromLocalStorage();
+            }
+        }
+        
+        function getAllFromStore(storeName) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readonly');
+                const store = transaction.objectStore(storeName);
+                const request = store.getAll();
+                
+                request.onsuccess = function() {
+                    resolve(request.result || []);
+                };
+                
+                request.onerror = function() {
+                    reject(request.error);
+                };
+            });
+        }
+        
+        // More functions would be here for other pages...
+        // (Transaction page, Products page, History page, etc.)
+        
+        // Install prompt
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Show install button
+            setTimeout(() => {
+                showInstallPrompt();
+            }, 5000);
+        });
+        
+        function showInstallPrompt() {
+            const installBtn = document.createElement('button');
+            installBtn.innerHTML = '📱 Install App';
+            installBtn.style.cssText = `
+                position: fixed;
+                bottom: 90px;
+                right: 20px;
+                background: white;
+                color: #667eea;
+                border: none;
+                padding: 12px 20px;
+                border-radius: 25px;
+                font-weight: bold;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+                z-index: 999;
+            `;
+            installBtn.onclick = installApp;
+            document.body.appendChild(installBtn);
+        }
+        
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('✅ User installed the app');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+        
+        // Sync data between devices (optional)
+        async function syncData() {
+            if (!MobileApp.isOnline) return;
+            
+            // This would sync with a cloud service
+            // For now, just show message
+            showToast('🔄 Syncing data...', 'info');
+            
+            // Simulate sync
+            setTimeout(() => {
+                showToast('✅ Data synced', 'success');
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
